@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Laboratorium OpenGL</title>
+    <script src="glsim.js"></script>
+
+    <script>
+        let rotateX = 15;
+        let rotateY = -15;
+        let rotateZ = 0;
+        let objectNumber = 1;
+
+        function drawCorkscrew() {
+            glColor3f(0.0, 0.8, 0.0);
+            glBegin(GL_POINTS);
+            
+            const turns = 9;
+            const pointsPerTurn = 100;
+            const totalPoints = turns * pointsPerTurn;
+            
+            for (let i = 0; i <= totalPoints; i++) {
+                let angle = (i / pointsPerTurn) * Math.PI * 2;
+                let y = (i / totalPoints) * 1.6 - 0.8; 
+                let radius = 0.1 + (i / totalPoints) * 0.4;
+                
+                let x = Math.cos(angle) * radius;
+                let z = Math.sin(angle) * radius;
+                
+                glVertex3f(x, y, z);
+            }
+            glEnd();
+        }
+
+        function drawPyramidTriangle(x1, z1, x2, z2) {
+            glBegin(GL_TRIANGLES);
+                glVertex3f(0, 0.8, 0);
+                glVertex3f(x1, -0.5, z1);
+                glVertex3f(x2, -0.5, z2);
+            glEnd();
+        }
+
+        function drawPyramid() {
+            const sides = 9;
+            const radius = 0.6;
+            let basePoints = [];
+
+            for (let i = 0; i <= sides; i++) {
+                let angle = (i / sides) * Math.PI * 2;
+                basePoints.push({
+                    x: Math.cos(angle) * radius,
+                    z: Math.sin(angle) * radius
+                });
+            }
+
+            glPushMatrix();
+            glColor3f(0.2, 0.4, 0.9);
+            for (let i = 0; i < sides; i++) {
+                drawPyramidTriangle(basePoints[i].x, basePoints[i].z, basePoints[i+1].x, basePoints[i+1].z);
+            }
+            glPopMatrix();
+
+            glPushMatrix();
+            glColor3f(0.5, 0.3, 0.1);
+            glBegin(GL_TRIANGLE_FAN);
+                glVertex3f(0, -0.5, 0);
+                for (let i = 0; i <= sides; i++) {
+                    glVertex3f(basePoints[i].x, -0.5, basePoints[i].z);
+                }
+            glEnd();
+            glPopMatrix();
+        }
+
+        function display() {
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glLoadIdentity();
+
+            glRotatef(rotateZ, 0, 0, 1);
+            glRotatef(rotateY, 0, 1, 0);
+            glRotatef(rotateX, 1, 0, 0);
+
+            if (objectNumber === 1) {
+                drawCorkscrew();
+            } else if (objectNumber === 2) {
+                drawPyramid();
+            }
+        }
+
+        function initGL() {
+            glMatrixMode(GL_PROJECTION);
+            glOrtho(-1, 1, -1, 1, -1, 1);
+            glMatrixMode(GL_MODELVIEW);
+            glEnable(GL_DEPTH_TEST);
+            glClearColor(0, 0, 0, 1);
+            glPointSize(3.0);
+        }
+
+        function doKeyDown(evt) {
+            let key = evt.keyCode;
+            if (key == 49) objectNumber = 1;
+            if (key == 50) objectNumber = 2;
+            
+            if (key == 37) rotateY -= 15;
+            if (key == 39) rotateY += 15;
+            if (key == 40) rotateX += 15;
+            if (key == 38) rotateX -= 15;
+            if (key == 33) rotateZ += 15;
+            if (key == 34) rotateZ -= 15;
+            if (key == 36) rotateX = rotateY = rotateZ = 0;
+
+            display();
+        }
+
+        function init() {
+            try {
+                glsimUse("glcanvas");
+            } catch (e) {
+                document.getElementById("canvas-holder").innerHTML = "Błąd: " + e;
+                return;
+            }
+            document.onkeydown = doKeyDown;
+            initGL();
+            display();
+        }
+    </script>
+</head>
+<body onload="init()">
+    <div style="padding: 10px; font-family: sans-serif;">
+        <ul>
+            <li><b>Klawisz 1:</b> Korkociąg</li>
+            <li><b>Klawisz 2:</b> Piramida</li>
+            <li><b>Strzałki:</b> Obrót wokół osi X i Y</li>
+            <li><b>Page Up / Page Down:</b> Obrót wokół osi Z</li>
+            <li><b>Home:</b> Resetowanie pozycji (obrót = 0)</li>
+        </ul>
+    </div>
+
+    <div id="canvas-holder">
+        <canvas id="glcanvas" width="600" height="600"></canvas>
+    </div>
+</body>
+</html>
